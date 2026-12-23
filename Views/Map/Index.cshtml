@@ -1,0 +1,54 @@
+@model EventHub.Models.Event
+@inject IWebHostEnvironment Env
+@{
+    ViewData["Title"] = "خريطة المكان";
+    var places = System.Text.Json.JsonSerializer.Serialize(Model.Facilities.Select(p =>
+        new { id = p.Id, name = p.Name, type = p.Type.ToString().ToLower(), x = p.X, y = p.Y }));
+    var venue = System.Text.Json.JsonSerializer.Serialize(EventHub.Services.VenueFile.Load(Env), System.Text.Json.JsonSerializerOptions.Web);
+
+    // مسار فريق المستخدم بالترتيب
+    var schedule = EventHub.Services.ScheduleFile.Load(Env);
+    var journey = "[]";
+    if (int.TryParse(Context.Request.Cookies["team"], out var team))
+    {
+        journey = System.Text.Json.JsonSerializer.Serialize(schedule.Slots
+            .Where(s => s.Common == null)
+            .Select(s => s.Stations.ElementAtOrDefault(team))
+            .Where(id => id != null && schedule.StationPlaces.ContainsKey(id.Value))
+            .Select(id => new
+            {
+                place = schedule.StationPlaces[id!.Value],
+                title = Model.Stations.FirstOrDefault(s => s.Id == id)?.Title
+            }));
+    }
+}
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+}
+<div class="chips">
+    <button type="button" id="mine">🧭 مساري</button>
+    <button type="button" id="searchBtn" class="light">🔍 بحث</button>
+    <button type="button" data-near="toilet">🚻 أقرب حمام</button>
+    <button type="button" data-near="canteen">🍴 أقرب كانتين</button>
+    <button type="button" data-near="hall">🎤 أقرب قاعة</button>
+    <button type="button" data-near="gate">🚪 أقرب بوابة</button>
+</div>
+<div class="mapwrap">
+    <input id="q" list="names" placeholder="رايح فين؟" hidden />
+    <datalist id="names">
+        @foreach (var p in Model.Facilities) { <option value="@p.Name"></option> }
+    </datalist>
+    <div id="map" data-image="@Url.Content("~/images/" + Model.VenueImage)" data-places="@places" data-venue="@venue" data-journey="@journey"></div>
+    <div class="tools">
+        <button type="button" id="me" aria-label="مكاني">🎯</button>
+        <button type="button" id="in" aria-label="تكبير">+</button>
+        <button type="button" id="out" aria-label="تصغير">−</button>
+        <button type="button" id="fit" aria-label="الخريطة كلها">⛶</button>
+    </div>
+    <button type="button" id="paths">🛣️ الممرات</button>
+    <div id="msg" role="status">دوس على مكانك في الخريطة</div>
+</div>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="~/js/map.js" asp-append-version="true"></script>
+}

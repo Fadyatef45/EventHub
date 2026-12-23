@@ -1,0 +1,30 @@
+@model EventHub.Models.Station
+@{ ViewData["Title"] = Model.Title; }
+<div class="page">
+    <section class="box">
+        <img src="~/images/@(Model.Image ?? "logo.png")" alt="" style="width:100px;height:100px;object-fit:contain" />
+        <h2>@Model.Title</h2>
+        <p>@Model.Subtitle</p>
+    </section>
+    @foreach (var m in Model.Materials)
+    {
+        <a class="drive" href="@m.Url" target="_blank" rel="noopener">@m.Title ↗</a>
+    }
+    @if (Model.Materials.Count == 0)
+    {
+        <p>لسه مفيش مواد للمحطة دي.</p>
+    }
+</div>
+
+<div class="page">
+    <form class="box" asp-action="Send" asp-route-id="@Model.Id" method="post" style="display:grid;gap:10px">
+        <h3>✉️ ابعت رسالة للمسؤول عن الفقرة</h3>
+        <input name="sender" maxlength="100" placeholder="اسمك (اختياري)" style="padding:12px;border-radius:12px;border:1px solid #bcd;font:16px Tajawal" />
+        <textarea name="text" maxlength="500" rows="4" required placeholder="اكتب رسالتك هنا" style="padding:12px;border-radius:12px;border:1px solid #bcd;font:16px Tajawal"></textarea>
+        <button style="padding:12px;border-radius:30px;background:var(--blue);color:#fff">إرسال</button>
+        @if (TempData["Status"] is string status)
+        {
+            <p role="status">@status</p>
+        }
+    </form>
+</div>

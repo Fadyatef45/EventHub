@@ -1,0 +1,9 @@
+@{ ViewData["Title"] = "دخول المنظم"; }
+<div class="page">
+    <form class="box" asp-action="Login" method="post" style="display:grid;gap:12px">
+        <h2>لوحة التحكم</h2>
+        <input type="password" name="password" placeholder="الباسورد" required style="padding:12px;border-radius:12px;border:1px solid #bcd;font:16px Tajawal" />
+        <button style="padding:12px;border-radius:30px;background:var(--blue);color:#fff">دخول</button>
+        <p role="alert">@ViewData["Error"]</p>
+    </form>
+</div>
