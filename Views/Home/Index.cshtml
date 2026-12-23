@@ -1,0 +1,25 @@
+@model EventHub.Models.Event
+@{
+    ViewData["Title"] = Model.Subtitle;
+    var ar = new System.Globalization.CultureInfo("ar-EG");
+}
+<div class="page">
+    <section class="hero">
+        <span>أهلًا بيك في</span>
+        <h1>@Model.Title</h1>
+        <b>📅 @Model.StartsAt.ToString("dddd d MMMM", ar)@(Model.EndsAt.Date > Model.StartsAt.Date ? " - " + Model.EndsAt.ToString("dddd d MMMM", ar) : "")</b>
+        <a class="place" href="@Model.MapsUrl" target="_blank" rel="noopener">
+            <span>📍 @Model.PlaceName</span><i>↗</i>
+        </a>
+    </section>
+
+    <details class="slogan">
+        <summary><h2>🎵 شعارنا</h2><span>● اضغط وشوف الكلمات</span></summary>
+        <p>@Model.Hymn</p>
+    </details>
+
+    <div class="grid">
+        <a class="tile" asp-controller="Map" asp-action="Index"><i>🗺️</i><h3>خريطة المكان</h3><small>اعرف رايح فين</small></a>
+        <a class="tile" asp-controller="Materials" asp-action="Index"><i>🔔</i><h3>مواد المحطات</h3><small>عروض وملفات كل محطة</small></a>
+    </div>
+</div>

@@ -1,0 +1,20 @@
+@model EventHub.Models.Station
+@{ ViewData["Title"] = "رسائل: " + Model.Title; }
+<div class="page">
+    <h2>الرسائل (@Model.Messages.Count)</h2>
+    @foreach (var m in Model.Messages)
+    {
+        <article class="box">
+            <strong>@(string.IsNullOrEmpty(m.Sender) ? "بدون اسم" : m.Sender)</strong>
+            <p style="white-space:pre-line;overflow-wrap:anywhere">@m.Text</p>
+            <small>@m.SentAt.ToString("HH:mm")</small>
+        </article>
+    }
+    @if (Model.Messages.Count == 0)
+    {
+        <p>لسه مفيش رسائل.</p>
+    }
+</div>
+@section Scripts {
+    <script>setTimeout(() => location.reload(), 10000);</script>
+}

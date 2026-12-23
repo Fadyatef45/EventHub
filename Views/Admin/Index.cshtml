@@ -1,0 +1,45 @@
+@model List<EventHub.Models.Station>
+@{ ViewData["Title"] = "لوحة التحكم"; }
+<div class="page">
+    <p role="status">@TempData["Status"]</p>
+    <form class="box" asp-action="Notify" method="post" style="display:grid;gap:10px">
+        <h3>🔔 إشعار للكل</h3>
+        <input name="text" maxlength="300" required placeholder="مثلاً: الغدا جاهز" style="padding:12px;border-radius:12px;border:1px solid #bcd" />
+        <button class="drive">إرسال</button>
+    </form>
+    <form asp-action="ClearNews" method="post"><button class="drive" style="width:100%">مسح كل الإشعارات</button></form>
+    <a class="drive" asp-action="Station" asp-route-id="0">➕ محطة جديدة</a>
+    <a class="drive" asp-controller="Venue" asp-action="Index">🗺️ تعديل الخريطة والممرات</a>
+    <a class="drive" asp-controller="Journey" asp-action="Edit">🧭 مسارات الفرق</a>
+    <h2>المحطات وروابط المسؤولين</h2>
+    @foreach (var s in Model)
+    {
+        var link = Url.Action("Inbox", "Materials", new { id = s.Id, key = s.AccessKey }, Context.Request.Scheme);
+        <section class="box" style="display:grid;gap:10px">
+            <h3>@s.Title (@s.Messages.Count رسالة)</h3>
+            <form asp-action="SetLogo" asp-route-id="@s.Id" method="post" enctype="multipart/form-data" style="display:flex;align-items:center;gap:12px">
+                <img src="~/images/@(s.Image ?? "logo.png")" alt="" style="width:70px;height:70px;object-fit:contain" />
+                <label>🖼️ غيّر اللوجو <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" onchange="this.form.requestSubmit()" /></label>
+            </form>
+            <a class="drive" asp-action="Station" asp-route-id="@s.Id">✏️ تعديل المحطة وموادها</a>
+            <input value="@link" readonly dir="ltr" onclick="this.select()" style="padding:10px;border-radius:10px;border:1px solid #bcd" />
+            <button type="button" class="drive" data-link="@link">📋 انسخ الرابط</button>
+            <a class="drive" href="@link" target="_blank">📨 افتح الرسائل</a>
+        </section>
+    }
+    <form asp-action="Logout" method="post">
+        <button class="drive" style="width:100%">تسجيل خروج</button>
+    </form>
+</div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-link]').forEach(b => b.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(b.dataset.link);
+                b.textContent = 'اتنسخ ✅';
+            } catch {
+                b.previousElementSibling.select();
+            }
+        });
+    </script>
+}

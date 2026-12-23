@@ -1,0 +1,26 @@
+@model EventHub.Models.Event
+@{ ViewData["Title"] = "مواد المحطات"; }
+<div class="page">
+    <section class="box">
+        <h2>مواد المحطات في جيبك</h2>
+        <p>بدل الورق، مادة كل جلسة هتلاقيها هنا على موبايلك، وبضغطة واحدة.</p>
+    </section>
+    <a class="drive" href="@Model.DriveUrl" target="_blank" rel="noopener">📁 كل المواد الأصلية على Google Drive ↗</a>
+
+    @foreach (var s in Model.Stations)
+    {
+        <a class="station" asp-action="Details" asp-route-id="@s.Id">
+            <img src="~/images/@(s.Image ?? "logo.png")" alt="@s.Title" style="object-fit:contain;background:#fff;padding:6px" />
+            <div>
+                <h3>@s.Title</h3>
+                <small>@s.Subtitle</small>
+                <p>
+                    <span>🖼️ عرض</span>
+                    @if (s.Materials.Any(m => m.Type == EventHub.Models.MaterialType.Video)) { <span>🎬 فيديو</span> }
+                    <span>📁 @s.Materials.Count ملف</span>
+                </p>
+            </div>
+            <b>‹</b>
+        </a>
+    }
+</div>

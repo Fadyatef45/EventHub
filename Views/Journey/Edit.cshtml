@@ -1,0 +1,67 @@
+@model EventHub.Controllers.JourneyModel
+@{
+    ViewData["Title"] = "مسارات الفرق";
+    var data = Model.Schedule;
+    var rows = data.Slots.Count == 0 ? 12 : data.Slots.Count + 3;
+    var field = "padding:8px;border-radius:10px;border:1px solid #bcd;width:100%";
+}
+<div class="page">
+    <a asp-controller="Admin" asp-action="Index">› لوحة التحكم</a>
+    <p role="status">@TempData["Status"]</p>
+    <form class="box" asp-action="SaveTeams" method="post" style="display:grid;gap:10px">
+        <h3>أسامي الفرق</h3>
+        <div class="grid">
+            @for (var t = 0; t < data.Teams.Count; t++)
+            {
+                <input name="teams[@t]" value="@data.Teams[t]" required aria-label="اسم الفريق" style="@field" />
+            }
+        </div>
+        <button class="drive">💾 حفظ الأسامي</button>
+    </form>
+
+    <form class="box" asp-action="SavePlaces" method="post" style="display:grid;gap:10px">
+        <h3>مكان كل محطة على الخريطة</h3>
+        @foreach (var s in Model.Stations)
+        {
+            var chosen = data.StationPlaces.GetValueOrDefault(s.Key);
+            <label>@s.Value
+                <select name="places[@s.Key]" style="@field">
+                    <option value="">—</option>
+                    @foreach (var p in Model.Places!)
+                    {
+                        <option value="@p.Key" selected="@(p.Key == chosen)">@p.Value</option>
+                    }
+                </select>
+            </label>
+        }
+        <button class="drive">💾 حفظ الأماكن</button>
+    </form>
+
+    <form asp-action="Edit" method="post" style="display:grid;gap:14px">
+        <h3>المواعيد ومسار كل فريق</h3>
+        @for (var i = 0; i < rows; i++)
+        {
+            var slot = data.Slots.ElementAtOrDefault(i) ?? new EventHub.Services.Slot();
+            <section class="box" style="display:grid;gap:8px">
+                <input type="time" name="slots[@i].Time" value="@slot.Time" style="@field" />
+                <input name="slots[@i].Common" value="@slot.Common" placeholder="فقرة لكل الفرق (افتتاحية، بريك...)" style="@field" />
+                <div class="grid">
+                    @for (var t = 0; t < data.Teams.Count; t++)
+                    {
+                        var current = slot.Stations.ElementAtOrDefault(t);
+                        <label>@data.Teams[t]
+                            <select name="slots[@i].Stations[@t]" style="@field">
+                                <option value="">—</option>
+                                @foreach (var s in Model.Stations)
+                                {
+                                    <option value="@s.Key" selected="@(s.Key == current)">@s.Value</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </div>
+            </section>
+        }
+        <button class="drive">💾 حفظ المسارات</button>
+    </form>
+</div>

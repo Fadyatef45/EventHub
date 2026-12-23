@@ -1,0 +1,35 @@
+@model EventHub.Controllers.JourneyModel
+@{
+    ViewData["Title"] = "مساري";
+    var team = Model.Team;
+}
+<div class="page">
+    <section class="box">
+        <h2>@Model.Schedule.Teams[team]</h2>
+        <a asp-controller="Map" asp-action="Index">🗺️ شوف مساري على الخريطة</a>
+    </section>
+    @foreach (var slot in Model.Schedule.Slots)
+    {
+        var id = slot.Stations.ElementAtOrDefault(team);
+        if (slot.Common != null)
+        {
+            <article class="box" style="border-color:var(--green)"><small>@slot.Time</small><h3>⭐ @slot.Common</h3></article>
+        }
+        else if (id != null && Model.Stations.TryGetValue(id.Value, out var title))
+        {
+            var others = Model.Schedule.Teams.Where((_, t) => t != team && slot.Stations.ElementAtOrDefault(t) == id).ToList();
+            <a class="box" asp-controller="Materials" asp-action="Details" asp-route-id="@id">
+                <small>@slot.Time</small>
+                <h3>📍 @title</h3>
+                @if (others.Count > 0)
+                {
+                    <p>🤝 معاكم: @string.Join("، ", others)</p>
+                }
+            </a>
+        }
+    }
+    @if (Model.Schedule.Slots.Count == 0)
+    {
+        <p>المسار لسه ما اتحطش.</p>
+    }
+</div>

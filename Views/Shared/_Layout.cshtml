@@ -1,0 +1,48 @@
+@{ var page = ViewContext.RouteData.Values["controller"]?.ToString(); }
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e6d3a8" />
+    <title>@(ViewData["EventTitle"] ?? "اسم المؤتمر")</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="top">
+        <img class="logo" src="~/images/logo.png" alt="الشعار" />
+        <div>
+            <strong>@(ViewData["EventTitle"] ?? "اسم المؤتمر")</strong>
+            <small>@(ViewData["Title"] ?? "")</small>
+        </div>
+        <button type="button" id="bell" aria-label="الإشعارات" aria-expanded="false"
+           style="margin-inline-start:auto;position:relative;font-size:26px;background:none;padding:0">🔔<b hidden
+           style="position:absolute;top:-4px;left:-6px;min-width:20px;border-radius:20px;background:#e5484d;color:#fff;font-size:12px;text-align:center"></b></button>
+        <button style="margin:0" id="install" class="install" type="button">⬇️ ثبّت</button>
+    </header>
+
+    <div id="newsBox" hidden
+         style="position:fixed;z-index:1200;top:calc(74px + env(safe-area-inset-top));left:10px;width:min(340px,calc(100% - 20px));max-height:60vh;overflow-y:auto;background:#fff;color:var(--blue);border:1px solid #dbe6f3;border-radius:18px;box-shadow:0 12px 30px #0004;padding:12px"></div>
+
+    <main>@RenderBody()</main>
+
+    <nav class="tabs" style="grid-template-columns:repeat(4,1fr)">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="@(page == "Home" ? "on" : "")"><i>🏠</i>الرئيسية</a>
+        <a asp-area="" asp-controller="Journey" asp-action="Index" class="@(page == "Journey" ? "on" : "")"><i>🧭</i>مساري</a>
+        <a asp-area="" asp-controller="Map" asp-action="Index" class="@(page == "Map" ? "on" : "")"><i>🗺️</i>الخريطة</a>
+        <a asp-area="" asp-controller="Materials" asp-action="Index" class="@(page == "Materials" ? "on" : "")"><i>📘</i>المواد</a>
+    </nav>
+
+    <script>
+        let deferred;
+        addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+        document.getElementById('install').onclick = () =>
+            deferred ? deferred.prompt() : alert('من قائمة المتصفح اختار "إضافة إلى الشاشة الرئيسية"');
+    </script>
+    <script src="~/js/news.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

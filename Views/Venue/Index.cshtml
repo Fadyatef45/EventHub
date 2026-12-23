@@ -1,0 +1,85 @@
+@model EventHub.Models.Event
+@inject IWebHostEnvironment Env
+@{
+    ViewData["Title"] = "تعديل الخريطة";
+    var venue = EventHub.Services.VenueFile.Load(Env);
+    var json = System.Text.Json.JsonSerializer.Serialize(new {
+        paths = venue.Paths,
+        places = Model.Facilities.Select(p => new[] { p.X, p.Y })
+    });
+    var field = "padding:10px;border-radius:10px;border:1px solid #bcd";
+}
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+}
+<div class="page">
+    <a asp-controller="Admin" asp-action="Index">› لوحة التحكم</a>
+    <form asp-action="SetImage" method="post" enctype="multipart/form-data">
+        <label>صورة المكان <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" onchange="this.form.requestSubmit()" /></label>
+    </form>
+    <label><input type="radio" name="mode" value="place" checked /> إضافة مكان</label>
+    <label><input type="radio" name="mode" value="path" /> رسم ممر (دوس نقطة ورا نقطة)</label>
+    <div id="map" style="height:55vh;direction:ltr" data-image="@Url.Content("~/images/" + Model.VenueImage)" data-venue="@json"></div>
+
+    <form class="box" asp-action="AddPlace" method="post" style="display:grid;gap:8px">
+        <input type="hidden" name="x" id="x" /><input type="hidden" name="y" id="y" />
+        <input name="name" maxlength="100" required placeholder="دوس على الخريطة وبعدين اكتب الاسم" style="@field" />
+        <select name="type" style="@field">
+            <option value="Toilet">حمام</option><option value="Canteen">كانتين</option>
+            <option value="Hall">قاعة</option><option value="Pool">حمام سباحة</option><option value="Gate">بوابة</option>
+        </select>
+        <button class="drive">إضافة المكان</button>
+    </form>
+
+    <form asp-action="SavePath" method="post">
+        <input type="hidden" name="points" id="points" value="[]" />
+        <button class="drive" style="width:100%">حفظ الممر</button>
+    </form>
+    <form asp-action="UndoPath" method="post"><button class="drive" style="width:100%">مسح آخر ممر</button></form>
+    <form asp-action="SetWidth" method="post">
+        <label>عرض المنطقة اللي في الصورة (متر) <input name="width" value="@venue.Width.ToString(System.Globalization.CultureInfo.InvariantCulture)" inputmode="decimal" style="@field" /></label>
+        <button class="drive">حفظ</button>
+    </form>
+
+    @foreach (var p in Model.Facilities)
+    {
+        <form class="box" asp-action="DeletePlace" asp-route-id="@p.Id" method="post">
+            @p.Name <button>🗑️</button>
+        </form>
+    }
+</div>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        const el = document.getElementById('map');
+        const venue = JSON.parse(el.dataset.venue);
+        const map = L.map(el, { crs: L.CRS.Simple, attributionControl: false, minZoom: -3, zoomSnap: 0.25 });
+        const img = new Image();
+        img.onload = () => {
+            const w = img.naturalWidth, h = img.naturalHeight, bounds = [[0, 0], [h, w]];
+            const ll = ([x, y]) => [h * (1 - y / 100), w * x / 100];
+            L.imageOverlay(img.src, bounds).addTo(map);
+            map.fitBounds(bounds);
+            venue.paths.forEach(p => L.polyline(p.map(ll), { color: '#7ac52c', weight: 5 }).addTo(map));
+            venue.places.forEach(p => L.circleMarker(ll(p), { radius: 7 }).addTo(map));
+            const draft = L.polyline([], { color: '#e5484d', weight: 5 }).addTo(map);
+            const dot = L.circleMarker([0, 0], { radius: 8, color: '#e5484d' });
+            const points = [];
+            map.on('click', e => {
+                let p = [+(e.latlng.lng / w * 100).toFixed(2), +((1 - e.latlng.lat / h) * 100).toFixed(2)];
+                if (document.querySelector('[name=mode]:checked').value === 'path') {
+                    // لو قريب من نقطة موجودة الزق فيها عشان الممرات تتوصل ببعض
+                    p = venue.paths.flat().find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.5) ?? p;
+                    points.push(p);
+                    draft.addLatLng(ll(p));
+                    document.getElementById('points').value = JSON.stringify(points);
+                } else {
+                    document.getElementById('x').value = p[0];
+                    document.getElementById('y').value = p[1];
+                    dot.setLatLng(e.latlng).addTo(map);
+                }
+            });
+        };
+        img.src = el.dataset.image;
+    </script>
+}
